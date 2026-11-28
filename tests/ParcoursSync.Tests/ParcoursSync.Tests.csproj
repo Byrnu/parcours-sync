@@ -1,0 +1,32 @@
+﻿<!-- Suite xUnit, outils d’intégration de l’hôte et collecte de couverture. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ParcoursSync.Core\ParcoursSync.Core.csproj" />
+    <ProjectReference Include="..\..\src\ParcoursSync.Cli\ParcoursSync.Cli.csproj" />
+    <ProjectReference Include="..\..\src\ParcoursSync.Service\ParcoursSync.Service.csproj" />
+    <ProjectReference Include="..\..\src\ParcoursSync.Migrations.Sqlite\ParcoursSync.Migrations.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\ParcoursSync.Migrations.SqlServer\ParcoursSync.Migrations.SqlServer.csproj" />
+  </ItemGroup>
+
+</Project>

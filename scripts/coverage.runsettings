@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Limite la mesure aux assemblages backend et écarte les sources générées. -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[ParcoursSync.Core]*,[ParcoursSync.Cli]*,[ParcoursSync.Service]*,[ParcoursSync.Migrations.*]*</Include>
+          <ExcludeByFile>**/obj/**,**/System.Text.RegularExpressions.Generator/**,**/Microsoft.Extensions.Logging.Generators/**</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

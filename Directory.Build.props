@@ -1,0 +1,38 @@
+<Project>
+
+  <!-- Réglages communs à tous les projets de la solution. -->
+  <PropertyGroup>
+    <!-- Le snapshot public fournit la version utilisée par les deux exécutables. -->
+    <Version Condition="'$(Version)' == '' and Exists('$(MSBuildThisFileDirectory)VERSION')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 : les commentaires XML manquants sont gérés par la revue, pas par le compilateur. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- Audit de sécurité des dépendances NuGet à chaque restauration (directes et transitives).
+       Avec TreatWarningsAsErrors, une dépendance vulnérable (NU1901 à NU1904) fait échouer la compilation. -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors>Byrnu</Authors>
+    <Company>Byrnu</Company>
+    <Copyright>Copyright (c) 2026 Byrnu</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+</Project>

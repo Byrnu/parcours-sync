@@ -1,0 +1,14 @@
+**
+!VERSION
+!Directory.Build.props
+!Directory.Packages.props
+!global.json
+!nuget.config
+!SECURITY.md
+!src/
+!src/**
+!docs/
+!docs/**
+src/**/bin
+src/**/obj
+src/**/appsettings.Production.json

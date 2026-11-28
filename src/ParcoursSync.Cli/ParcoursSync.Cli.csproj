@@ -1,0 +1,23 @@
+﻿<!-- Hôte de ligne de commande et références nécessaires aux migrations. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ParcoursSync.Core\ParcoursSync.Core.csproj" />
+    <ProjectReference Include="..\ParcoursSync.Migrations.Sqlite\ParcoursSync.Migrations.Sqlite.csproj" />
+    <ProjectReference Include="..\ParcoursSync.Migrations.SqlServer\ParcoursSync.Migrations.SqlServer.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParcoursSync.Tests" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,13 @@
+<!-- Réunit la CLI, le service, le moteur partagé, les migrations et le projet de tests. -->
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ParcoursSync.Cli/ParcoursSync.Cli.csproj" />
+    <Project Path="src/ParcoursSync.Core/ParcoursSync.Core.csproj" />
+    <Project Path="src/ParcoursSync.Migrations.Sqlite/ParcoursSync.Migrations.Sqlite.csproj" />
+    <Project Path="src/ParcoursSync.Migrations.SqlServer/ParcoursSync.Migrations.SqlServer.csproj" />
+    <Project Path="src/ParcoursSync.Service/ParcoursSync.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ParcoursSync.Tests/ParcoursSync.Tests.csproj" />
+  </Folder>
+</Solution>

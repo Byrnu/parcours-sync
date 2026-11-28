@@ -1,0 +1,26 @@
+bin/
+obj/
+publish/
+artifacts/
+*.user
+.vs/
+.idea/
+.vscode/
+
+# Données d'exécution locales (base SQLite, clés de chiffrement, journaux).
+data/
+*.db
+*.db-shm
+*.db-wal
+keys/
+logs/
+
+# Secrets : ne jamais versionner.
+appsettings.Local.json
+appsettings.*.local.json
+.env
+*.pfx
+
+# Résultats de tests.
+TestResults/
+coverage/
