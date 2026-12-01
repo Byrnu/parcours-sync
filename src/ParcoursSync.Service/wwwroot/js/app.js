@@ -129,7 +129,8 @@ function App() {
   const editorProps = { id, admin, draft, setDraft, notify: setNotice };
   let content;
   if (group === "projets" && page === "sets" && subId) content = html`<${SetEditor} key=${subId} ...${editorProps} setId=${subId} dirtyRef=${setEditorDirty}/>`;
-  else if (group === "projets" && id) content = html`<${ProjectEditor} key=${id} ...${editorProps} activeTab=${new URLSearchParams(query).get("tab")}/>`;
+  else if (group === "projets" && id) content = html`<${ProjectEditor} key=${id} ...${editorProps} activeTab=${new URLSearchParams(query).get("tab")}
+    routeQuery=${new URLSearchParams(query)}/>`;
   else if (group === "projets") content = html`<${ProjectsPage} admin=${admin} notify=${setNotice}/>`;
   else if (group === "executions" && page === "sets") content = html`<${ChangesPage} key=${route} id=${id} setId=${subId}
     initialType=${new URLSearchParams(query).get("type")}/>`;

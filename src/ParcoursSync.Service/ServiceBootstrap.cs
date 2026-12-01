@@ -60,7 +60,12 @@ public static class ServiceBootstrap
         app.UseAuthorization();
         app.Use(CheckAccessAsync);
         app.UseDefaultFiles();
-        app.UseStaticFiles();
+        // Sans en-tête, un navigateur réutilise d'anciens modules JS après une mise à jour (page blanche) :
+        // chaque chargement revalide auprès du serveur (ETag, réponse 304 si rien n'a changé).
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+        });
         ApiRoutes.Register(app);
         return app;
     }

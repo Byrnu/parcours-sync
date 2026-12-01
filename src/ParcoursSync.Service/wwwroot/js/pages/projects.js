@@ -2,6 +2,7 @@
 import { params, request, saveJson } from "../api.js";
 import { t } from "../i18n/fr.js";
 import { date, Dialog, EmptyState, Field, html, navigate, PageHeader, QueryState, safeId, Status, Tabs, useAction, useEffect, useId, useQuery, useRef, useState } from "../ui.js";
+import { PREVIEW_LIMITS, PreviewTab, SetPreview } from "./preview.js";
 
 /**
  * Prépare les valeurs initiales d’un projet à créer.
@@ -40,13 +41,22 @@ const editPath = (id) => `/projets/${safeId(id)}`;
  */
 const setsPath = (id) => editPath(id) + "?tab=sets";
 /**
+ * Construit la route de l’onglet Aperçu avec le set et la limite choisis.
+ * @param {string} id Identifiant du projet.
+ * @param {string} setId Identifiant du set à lire.
+ * @param {number} [limit] Nombre de lignes à lire, 0 pour toutes.
+ * @returns {string} Route interne.
+ */
+const previewPath = (id, setId, limit) =>
+  editPath(id) + "?tab=preview&set=" + safeId(setId) + (limit === undefined ? "" : "&limit=" + limit);
+/**
  * Lien parent utilisé par les écrans d’édition de projet et de set.
  */
 const projectParent = [[t("projects"), "#/projets"]];
 /**
  * Ordre des sections du projet utilisé par la navigation clavier.
  */
-const projectTabs = ["general", "source", "target", "sets"];
+const projectTabs = ["general", "source", "target", "sets", "preview"];
 
 /**
  * Permet de remplacer un secret enregistré sans le révéler dans le formulaire.
@@ -199,10 +209,13 @@ function useProject(id, draft, setDraft) {
  * Édite la définition dans plusieurs onglets et n’écrit au magasin que lors de l’enregistrement.
  * @param {Object} props Identifiant, droits, brouillon partagé et onglet lu dans la route.
  */
-export function ProjectEditor({ id, admin, draft, setDraft, notify, activeTab }) {
+export function ProjectEditor({ id, admin, draft, setDraft, notify, activeTab, routeQuery }) {
   const { project, query, saveDraft } = useProject(id, draft, setDraft);
   const panelId = useId();
-  const tab = projectTabs.includes(activeTab) ? activeTab : "general";
+  // L’aperçu lit la source : il est réservé aux administrateurs, comme son API.
+  const tabs = admin ? projectTabs : projectTabs.filter((item) => item !== "preview");
+  const tab = tabs.includes(activeTab) ? activeTab : "general";
+  const previewLimit = Number(routeQuery?.get("limit"));
   /**
    * Met à jour l’onglet dans la route sans ajouter une entrée à l’historique.
    */
@@ -263,7 +276,7 @@ export function ProjectEditor({ id, admin, draft, setDraft, notify, activeTab })
       <button type="button" class="quiet" onClick=${() => navigate("/projets")}>${t("cancel")}</button>
       ${admin ? html`<button class="primary" type="submit" disabled=${action.working || !draft.dirty}>${t("save")}</button>` : null}
     </${PageHeader}>
-    <${Tabs} items=${projectTabs} value=${tab} onChange=${selectTab} label=${t("project")} panelId=${panelId}/>
+    <${Tabs} items=${tabs} value=${tab} onChange=${selectTab} label=${t("project")} panelId=${panelId}/>
     ${action.failure ? html`<div class="error" role="alert">${action.failure.message}
       ${action.failure.findings?.map((finding) => html`<div key=${finding.path + finding.code}>${finding.path} · ${finding.message}</div>`)}
     </div>` : null}
@@ -333,12 +346,17 @@ export function ProjectEditor({ id, admin, draft, setDraft, notify, activeTab })
             <td><code>${set.request.method} ${set.request.path}</code></td><td>${t(set.mode)}</td>
             <td>${t(set.stopOnError ? "stop" : "continue")}</td><td>${t(set.onMissing)}</td>
             <td>${admin ? html`<div class="actions">
+              <a class="button quiet" href=${"#" + previewPath(id, set.id)}>${t("previewShort")}</a>
               <button type="button" class="icon-button quiet" disabled=${index === 0} aria-label=${t("up")} onClick=${() => move(index, -1)}>↑</button>
               <button type="button" class="icon-button quiet" disabled=${index === project.sets.length - 1} aria-label=${t("down")} onClick=${() => move(index, 1)}>↓</button>
               <button type="button" class="quiet danger" onClick=${() => patch({ sets: project.sets.filter((item) => item.id !== set.id) })}>${t("delete")}</button>
             </div>` : null}</td>
           </tr>`)}</tbody>
         </table></div>` : html`<${EmptyState} message=${t("noSets")}/>`}` : null}
+      ${tab === "preview" ? html`<${PreviewTab} project=${project} setId=${routeQuery?.get("set")}
+        limit=${PREVIEW_LIMITS.includes(previewLimit) && routeQuery?.has("limit") ? previewLimit : 25}
+        onChange=${(setId, limit) => navigate(previewPath(id, setId, limit), true)}
+        setsHref=${"#" + setsPath(id)} setHref=${(setId) => "#" + editPath(id) + "/sets/" + safeId(setId)}/>` : null}
     </fieldset>
   </form>`;
 }
@@ -352,8 +370,6 @@ export function SetEditor({ id, setId, admin, draft, setDraft, notify, dirtyRef 
   const [newSet] = useState(() => setId === "nouveau" ? emptySet() : null);
   const original = newSet ?? project?.sets.find((item) => item.id === setId);
   const [value, setValue] = useState(null);
-  const [sample, setSample] = useState(null);
-  const action = useAction(notify);
   useEffect(() => { if (original) setValue(original); }, [original]);
   if (!project) return html`<${QueryState} query=${query}/>`;
   if (!original || !value) return html`<p>${t("missing")}</p>`;
@@ -361,7 +377,6 @@ export function SetEditor({ id, setId, admin, draft, setDraft, notify, dirtyRef 
   const patch = (fields) => {
     dirtyRef.current = true;
     setValue((previous) => ({ ...previous, ...fields }));
-    setSample(null);
   };
   /**
    * Revient à la liste des sets du même projet.
@@ -372,12 +387,6 @@ export function SetEditor({ id, setId, admin, draft, setDraft, notify, dirtyRef 
    */
   const setRequest = (fields) => patch({ request: { ...value.request, ...fields } });
   const configuredSet = { ...value, request: { ...value.request, jsonColumns: (value.request.jsonColumns ?? []).filter(Boolean) } };
-  /**
-   * Demande l’échantillon du set en utilisant le projet et le brouillon courants.
-   */
-  const preview = () => action.act(async () => {
-    setSample(await request("/api/projects/preview", "POST", { project, set: configuredSet }));
-  });
   return html`<form class="stack" onSubmit=${(event) => {
     event.preventDefault();
     if (!admin) return;
@@ -397,15 +406,7 @@ export function SetEditor({ id, setId, admin, draft, setDraft, notify, dirtyRef 
       <${Field} label=${t("name")} required value=${value.name} onValue=${(name) => patch({ name })}/>
       <${Field} label=${t("sql")} hint=${t("rowKeyHint")} textarea className="code" value=${value.sql}
         onValue=${(sql) => patch({ sql })}/>
-      <button type="button" onClick=${preview} disabled=${action.working || !value.sql}>${t("preview")}</button>
-      ${sample ? html`<div class="stack">
-        <div class="muted">${t("previewHint")}</div>
-        ${sample.path ? html`<code>${value.request.method} ${sample.path}</code>` : null}
-        ${sample.errors?.map((error, index) => html`<p class="error" key=${index}>${error.message}</p>`)}
-        <div class="table-wrap"><table><thead><tr>${sample.columns.map((column) => html`<th key=${column}>${column}</th>`)}</tr></thead>
-          <tbody>${sample.rows.map((row, index) => html`<tr key=${index}>${sample.columns.map((column) =>
-            html`<td key=${column}>${row[column] === null ? "∅" : String(row[column] ?? "")}</td>`)}</tr>`)}</tbody></table></div>
-      </div>` : null}
+      <${SetPreview} project=${project} set=${configuredSet} resetKey=${value}/>
     </fieldset>
     <fieldset class="panel grid-fields two-columns" disabled=${!admin}>
       <h2 class="span-all">${t("setRequest")}</h2>

@@ -311,6 +311,7 @@ public sealed class ServiceTests
         var setId = definition.GetProperty("sets")[0].GetProperty("id").GetGuid();
         using var preview = await client.PostAsync($"{location}/sets/{setId}/preview", null);
         Assert.Equal(10, (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("rows").GetArrayLength());
+        await CheckPreviewLimitsAsync(client, large);
         using var start = await client.PostAsJsonAsync(location + "/run", new { });
         var run = start.Headers.Location!.ToString();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -320,6 +321,24 @@ public sealed class ServiceTests
         var csv = await client.GetStringAsync($"{run}/sets/{executionSet}/changes.csv", timeout.Token);
         Assert.Equal(202, csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Contains("'=clé", csv, StringComparison.Ordinal);
+    }
+
+    /// <summary>Vérifie les limites de lecture de l’aperçu (25, 100, 250, toutes) et le refus des autres valeurs.</summary>
+    private static async Task CheckPreviewLimitsAsync(HttpClient client, Project project)
+    {
+        // La source de test fournit 201 lignes.
+        foreach (var (limit, rows, truncated) in new[] { (25, 25, true), (100, 100, true), (250, 201, false), (0, 201, false) })
+        {
+            using var response = await client.PostAsJsonAsync("/api/projects/preview", new { project, set = project.Sets[0], limit }, Wire);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var sample = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(rows, sample.GetProperty("rows").GetArrayLength());
+            Assert.Equal(truncated, sample.GetProperty("truncated").GetBoolean());
+            Assert.Equal(limit, sample.GetProperty("limit").GetInt32());
+        }
+
+        using var refused = await client.PostAsJsonAsync("/api/projects/preview", new { project, set = project.Sets[0], limit = 7 }, Wire);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
     }
 
     /// <summary>Vérifie la traduction des erreurs attendues en problèmes publics.</summary>

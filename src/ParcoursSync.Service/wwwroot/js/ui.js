@@ -2,7 +2,7 @@
 import { request } from "./api.js";
 import { t } from "./i18n/fr.js";
 
-export const { useState, useEffect, useRef, useId, useCallback } = React;
+export const { useState, useEffect, useRef, useId, useCallback, useMemo } = React;
 /**
  * Gabarit htm lié à React pour construire des éléments sans transformation JSX.
  */

@@ -10,6 +10,15 @@ namespace ParcoursSync.Service;
 /// <summary>Expose les projets, leur validation et le lancement manuel de leurs exécutions.</summary>
 internal static class ProjectEndpoints
 {
+    /// <summary>Limite appliquée quand l’appelant n’en précise aucune (compatibilité de l’API).</summary>
+    private const int DefaultPreviewLimit = 10;
+
+    /// <summary>Plafond de lignes renvoyées quand l’aperçu demande « toutes les lignes ».</summary>
+    private const int PreviewAllCap = 20_000;
+
+    /// <summary>Limites acceptées : 0 désigne toutes les lignes, dans la limite de <see cref="PreviewAllCap"/>.</summary>
+    private static readonly HashSet<int> PreviewLimits = [DefaultPreviewLimit, 25, 100, 250, 0];
+
     /// <summary>Associe les opérations sur les projets aux droits de lecture et d’administration.</summary>
     public static void Register(RouteGroupBuilder api)
     {
@@ -124,39 +133,60 @@ internal static class ProjectEndpoints
 
     /// <summary>Produit un aperçu d’un set enregistré.</summary>
     private static async Task<IResult> PreviewSavedAsync(
-        Guid id, Guid setId, ProjectStore projects, IRowSource source, CancellationToken cancellationToken)
+        Guid id, Guid setId, int? limit, ProjectStore projects, IRowSource source, CancellationToken cancellationToken)
     {
         var project = await projects.GetAsync(id, cancellationToken);
         var definition = project?.Sets.FirstOrDefault(item => item.Id == setId);
         return project is not null && definition is not null
-            ? await PreviewAsync(project, definition, source, cancellationToken)
+            ? await PreviewAsync(project, definition, limit, source, cancellationToken)
             : ApiProblems.Missing("Le projet ou le set est introuvable.");
     }
 
     /// <summary>Produit un aperçu à partir du brouillon fourni.</summary>
     private static async Task<IResult> PreviewDraftAsync(
         PreviewRequest input, ProjectStore projects, IRowSource source, CancellationToken cancellationToken) =>
-        await PreviewAsync(await ResolveDraftAsync(input.Project, projects, cancellationToken), input.Set, source, cancellationToken);
+        await PreviewAsync(
+            await ResolveDraftAsync(input.Project, projects, cancellationToken), input.Set, input.Limit, source, cancellationToken);
 
-    /// <summary>Lit un échantillon limité, relève les défauts et rend le chemin de la première ligne.</summary>
+    /// <summary>
+    /// Lit un échantillon borné par <paramref name="limit"/> (0 = toutes les lignes, plafonnées à
+    /// <see cref="PreviewAllCap"/>), relève les défauts et rend le chemin de la première ligne.
+    /// </summary>
     private static async Task<IResult> PreviewAsync(
-        Project project, SyncSet definition, IRowSource source, CancellationToken cancellationToken)
+        Project project, SyncSet definition, int? limit, IRowSource source, CancellationToken cancellationToken)
     {
+        var requested = limit ?? DefaultPreviewLimit;
+        if (!PreviewLimits.Contains(requested))
+        {
+            return ApiProblems.Problem(400, "preview.invalid_limit", "La limite de l'aperçu doit valoir 25, 100, 250 ou 0 (toutes les lignes).");
+        }
+
+        var all = requested == 0;
+        var capacity = all ? PreviewAllCap : requested;
         IResult result;
         try
         {
             await using var reader = await source.OpenAsync(project.Source with
             {
-                CommandTimeoutSeconds = Math.Clamp(project.Source.CommandTimeoutSeconds, 1, 15),
+                CommandTimeoutSeconds = Math.Clamp(project.Source.CommandTimeoutSeconds, 1, all ? 120 : 15),
             }, definition, cancellationToken);
             var columns = ProjectValidator.ValidateColumns(definition, reader.Columns).ToList();
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            var rows = new List<System.Text.Json.JsonElement>(10);
+            var rows = new List<System.Text.Json.JsonElement>(Math.Min(capacity, 1000));
+            var duplicated = false;
+            var truncated = false;
             string? path = null;
             await foreach (var row in reader.ReadAsync(cancellationToken))
             {
-                if (!seen.Add(row.Key.Value))
+                if (rows.Count == capacity)
                 {
+                    truncated = true;
+                    break;
+                }
+
+                if (!seen.Add(row.Key.Value) && !duplicated)
+                {
+                    duplicated = true;
                     columns.Add(new("$.sql", "duplicate_key", "Une clé apparaît plus d'une fois dans l'aperçu."));
                 }
 
@@ -173,13 +203,9 @@ internal static class ProjectEndpoints
                 }
 
                 rows.Add(RequestRenderer.RenderBody(new RequestTemplate { IdInBody = true, NullHandling = NullHandling.Null }, row));
-                if (rows.Count == 10)
-                {
-                    break;
-                }
             }
 
-            result = Results.Ok(new { columns = reader.Columns, rows, path, errors = columns });
+            result = Results.Ok(new { columns = reader.Columns, rows, path, errors = columns, limit = requested, truncated });
         }
         catch (Exception failure) when (failure is SourceQueryException or SourceUnavailableException)
         {
@@ -267,7 +293,8 @@ internal static class ProjectEndpoints
     /// <summary>Projet brouillon et set à utiliser pour l’aperçu.</summary>
     /// <param name="Project">Définition du projet utilisée pour résoudre les paramètres source et cible.</param>
     /// <param name="Set">Définition du set à prévisualiser.</param>
-    private sealed record PreviewRequest(Project Project, SyncSet Set);
+    /// <param name="Limit">Nombre maximal de lignes : 25, 100, 250 ou 0 pour toutes. Absent : 10.</param>
+    private sealed record PreviewRequest(Project Project, SyncSet Set, int? Limit = null);
     /// <summary>Sélection des sets et options de l’exécution manuelle.</summary>
     /// <param name="Full">Force le renvoi des lignes, y compris celles dont l’empreinte est inchangée.</param>
     /// <param name="DryRun">Simule les opérations Parcours et produit un historique de simulation.</param>

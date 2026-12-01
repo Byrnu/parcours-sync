@@ -212,8 +212,51 @@ dialog .checks { display: grid; }
 .help-content { padding: 1.25rem; max-width: 78ch; }
 progress { accent-color: var(--accent); min-width: 5rem; max-width: 10rem; }
 
+/* Onglet Aperçu : choix du set, lecture limitée, recherche, tri et pagination à l’écran. */
+.visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.preview-layout { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.preview-sets { display: grid; gap: .15rem; padding: .4rem; max-block-size: 72vh; overflow: auto; position: sticky; top: .5rem; }
+.set-pick { justify-content: flex-start; text-align: start; gap: .5rem; color: var(--ink); font-weight: 560; }
+.set-pick .set-name { flex: 1; min-width: 0; }
+.set-pick[aria-current="true"] { background: var(--soft); color: var(--accent); font-weight: 700; }
+.set-index { min-width: 1.4rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: end; }
+.preview-main, .preview-body { display: grid; gap: .8rem; min-width: 0; align-content: start; }
+.preview-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; }
+.preview-head h2 { margin: 0; }
+.preview-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem 1.2rem; }
+.segmented { display: inline-flex; border: 1px solid var(--field-line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.segmented label {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-block-size: 2.4rem; min-inline-size: 3.2rem;
+  padding: .3rem .9rem; cursor: pointer; font-weight: 620; color: var(--accent); border-inline-end: 1px solid var(--field-line);
+}
+.segmented label:last-child { border-inline-end: 0; }
+.segmented label:hover { background: var(--soft); }
+.segmented label.is-active { background: var(--accent); color: var(--on-accent); }
+.segmented input[type=radio] { position: absolute; inset: 0; inline-size: 100%; min-block-size: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; }
+.segmented label:has(input:disabled) { cursor: default; opacity: .6; }
+.preview-summary { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.preview-summary strong { color: var(--ink); }
+.preview-note { margin: 0; padding: .5rem .75rem; border-inline-start: .24rem solid var(--warning); background: color-mix(in srgb, var(--warning) 9%, var(--surface)); }
+.preview-errors { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
+.preview-filter { max-inline-size: 28rem; }
+.is-loading { opacity: .55; transition: opacity .15s; }
+.preview-cell { max-inline-size: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell-null { color: var(--muted); }
+.row-position { inline-size: 1%; text-align: end; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sort-button { padding: 0; min-block-size: 0; color: inherit; font-weight: inherit; justify-content: flex-start; background: transparent; }
+.sort-button:hover { background: transparent; text-decoration: underline; }
+.sort-mark { color: var(--muted); font-size: .8em; }
+th[aria-sort="ascending"] .sort-mark, th[aria-sort="descending"] .sort-mark { color: var(--accent); }
+.preview-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.preview-pager .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.page-jump { display: inline-flex; align-items: center; gap: .4rem; }
+.page-jump input[type=number] { inline-size: 4.8rem; text-align: center; }
+
 /* Réorganisation de la navigation et des panneaux aux petites largeurs. */
 @media (max-width: 45rem) {
+  .preview-layout { grid-template-columns: 1fr; }
+  .preview-sets { position: static; grid-auto-flow: column; grid-auto-columns: max-content; max-block-size: none; overflow-x: auto; }
   .header-inner { gap: .4rem; padding-block-start: .45rem; }
   .site-nav { order: 3; width: 100%; }
   .site-nav a { padding-inline: .42rem; }

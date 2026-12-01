@@ -6,7 +6,7 @@
 
 | Actif | Risque | Mesure |
 |---|---|---|
-| Données des lignes (renseignements personnels) | fuite, conservation inutile | empreintes seulement dans le magasin ; `storeValues` désactivé par défaut ; aucune valeur dans les journaux ; aperçu éphémère (10 lignes, non conservé) |
+| Données des lignes (renseignements personnels) | fuite, conservation inutile | empreintes seulement dans le magasin ; `storeValues` désactivé par défaut ; aucune valeur dans les journaux ; aperçu éphémère (25 à 250 lignes ou toutes, plafonnées à 20 000 ; non conservé, réservé aux administrateurs) |
 | Clé d'API Parcours | usurpation d'écriture | `${VARIABLE}` ou chiffrement Data Protection ; masquée dans l'interface ; portées minimales ; rotation avant expiration |
 | Chaîne de connexion source | accès à la base | compte SQL **lecture seule**, limité aux objets nécessaires ; masquée ; chiffrée |
 | Interface web | prise de contrôle | loopback par défaut ; Entra optionnel ; rôles Admin/Reader ; CSRF ; CSP stricte |

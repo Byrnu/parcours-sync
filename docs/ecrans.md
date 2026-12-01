@@ -8,7 +8,7 @@
 - **Couleur de marque** : bleu Parcours `#3460a8` (accent, liens, boutons principaux) ; texte `#231f20` ; fonds neutres. États : succès vert, avertissement ambre, erreur rouge — **toujours doublés d'une icône ou d'un libellé** (jamais la couleur seule).
 - **Accessibilité** (WCAG 2.2 AA visé) : navigation au clavier complète, focus visible, rôles ARIA sur les tableaux/onglets/dialogues, contraste ≥ 4,5:1, `prefers-reduced-motion` respecté, mode sombre via `prefers-color-scheme`.
 - **Adaptatif** : lisible dès 360 px (tableaux défilables horizontalement dans leur conteneur, pas dans la page).
-- **Données sensibles** : l'interface n'affiche que clés, compteurs, noms de colonnes et messages d'erreur ; jamais de valeurs de lignes, sauf l'aperçu explicite de l'éditeur de set (10 lignes, non conservées) et l'option `storeValues`.
+- **Données sensibles** : l'interface n'affiche que clés, compteurs, noms de colonnes et messages d'erreur ; jamais de valeurs de lignes, sauf l'aperçu explicite d'un set (25, 100, 250 lignes ou toutes, plafonnées à 20 000, non conservées) et l'option `storeValues`.
 - **Français** par défaut ; tous les textes passent par `i18n/fr.js` (clés stables) pour permettre une traduction.
 - **Aucune ressource externe** : ni police, ni script, ni icône servis par un tiers (CSP stricte, fonctionnement hors ligne).
 
@@ -115,7 +115,7 @@ Onglets : **Général · Source · Parcours · Sets**. Les flèches permettent d
 │ ┌─────────────────────────────────────────────────────────────────────┐   │
 │ │ (zone de texte monospace, numéros de ligne, redimensionnable)        │   │
 │ └─────────────────────────────────────────────────────────────────────┘   │
-│ La 1re colonne est l'identifiant de la ligne.     [ ▶ Aperçu (10 lignes) ] │
+│ La 1re colonne est l'identifiant de la ligne. Lignes [25 ▾] [ ▶ Aperçu ]    │
 ├── Aperçu ──────────────────────────────────────────────────────────────────┤
 │ Colonnes détectées : id (texte) · email (texte) · startDate (date) …       │
 │ ┌ id ┬ email ┬ startDate ┐   Chemin résolu pour la 1re ligne :              │
@@ -136,6 +136,27 @@ Onglets : **Général · Source · Parcours · Sets**. Les flèches permettent d
 
 - **Appliquer au projet** ramène à l’onglet Sets. Le bouton **Enregistrer** du projet conserve ensuite les modifications. En quittant un set modifié, l’interface demande confirmation.
 - L'aperçu appelle `POST …/preview` ; l'éditeur signale : colonne placeholder introuvable, doublons de clé dans l'aperçu, 1re colonne nulle.
+- **Lignes à lire** : 25, 100, 250 ou Toutes (boutons segmentés ; plafond serveur de 20 000 lignes). Un avis signale que d'autres lignes existent au-delà de la limite choisie ou du plafond. Les lignes lues sont **paginées à l'écran par 25** (première / précédente / saisie directe de la page / suivante / dernière). Changer de page, rechercher ou trier ne relit pas la source ; modifier le set invalide l'aperçu affiché.
+
+### Onglet **Aperçu** du projet (`#/projets/:id?tab=preview&set=:setId&limit=25|100|250|0`)
+
+```
+[ Général ] [ Source ] [ Parcours ] [ Sets ] [ Aperçu ]
+┌ Sets ───────┐  Élèves                                          Modifier le set
+│ 1 Centres   │  PUT /api/v1/students/{id}
+│ 2 Locaux    │  Lignes à lire  [ 25 | 100 | 250 | Toutes ]  [ Relire ]
+│▶3 Élèves    │  1 200 lignes lues · 5 colonnes · 12 ms · 120 correspondent à la recherche
+│ 4 …         │  Rechercher dans les lignes lues [ bruno            ]
+└─────────────┘  ┌ # ┬ id ↕ ┬ firstName ↕ ┬ lastName ▼ ┬ … ┐   (en-tête fixe, tri par colonne)
+                 └───┴──────┴─────────────┴────────────┴───┘
+                 1–25 sur 120   « [Précédent]  Page [3] / 5  [Suivant] »
+```
+
+- Choisir un set (liste de gauche, flèches haut/bas au clavier) lance la lecture avec la limite courante ; changer la limite relit. Rien n'est lu à l'ouverture de l'onglet tant qu'aucun set n'est choisi.
+- Le set et la limite sont dans l'adresse : le lien se partage, **Aperçu** dans la liste des sets y mène directement et un rechargement relit le même set.
+- Résumé : lignes lues, colonnes, durée, nombre de lignes correspondant à la recherche. Chemin résolu de la première ligne et avertissements de la requête (clé en double, colonne manquante) au-dessus du tableau.
+- Recherche (toutes colonnes, insensible à la casse) et tri croissant / décroissant / d'origine par clic sur l'en-tête (`aria-sort`) agissent sur les lignes déjà lues. Valeurs nulles en `∅`, texte long tronqué avec infobulle, JSON affiché compact.
+- Une nouvelle lecture annule celle en cours ; l'ancienne reste visible, atténuée, pendant la relecture d'un même set. L'aperçu utilise le brouillon courant du projet (modifications non enregistrées comprises). Onglet réservé aux administrateurs.
 - Le texte de la requête n'est jamais journalisé côté serveur avec des valeurs ; seul le message d'erreur de la base est affiché.
 
 ## 7. Écran 4 — Exécutions (`#/executions`)

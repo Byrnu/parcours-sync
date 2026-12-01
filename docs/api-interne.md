@@ -27,8 +27,8 @@
 | POST | `/api/projects/import` | Admin | création depuis un JSON |
 | POST | `/api/projects/{id}/test-connections` | Admin | teste la source et l'API Parcours ; renvoie un résultat par cible |
 | POST | `/api/projects/test-connections` | Admin | teste les connexions d'une définition non enregistrée |
-| POST | `/api/projects/{id}/sets/{setId}/preview` | Admin | exécute la requête, renvoie colonnes, types et **10 premières lignes** (lecture seule, délai court) ; les lignes ne sont pas conservées |
-| POST | `/api/projects/preview` | Admin | aperçu d'un set non enregistré (corps `{ project, set }`) |
+| POST | `/api/projects/{id}/sets/{setId}/preview?limit=` | Admin | exécute la requête et renvoie `{ columns, rows, path, errors, limit, truncated }` (lecture seule ; lignes non conservées). `limit` : `25`, `100`, `250` ou `0` (toutes les lignes, plafonnées à 20 000 : `truncated` vaut alors `true`) ; absent : 10. Autre valeur : 400 `preview.invalid_limit`. Délai de lecture borné à 15 s (120 s pour `0`) |
+| POST | `/api/projects/preview` | Admin | aperçu d'un set non enregistré (corps `{ project, set, limit? }`, mêmes règles) |
 | POST | `/api/projects/{id}/run` | Admin | corps `{ full, dryRun, setIds? }` ; 202 + `Location` du run ; 409 si un run est en cours |
 | POST | `/api/runs/{id}/cancel` | Admin | demande d'annulation |
 | GET | `/api/runs` | Reader | filtres `projectId`, `status`, `from`, `to`, pagination |
